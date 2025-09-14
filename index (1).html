@@ -1,0 +1,338 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>appdevProjects</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            background-color: #f8f9fa;
+            color: #212529;
+        }
+        .view { display: block; }
+        .hidden { display: none !important; }
+
+        /* --- Project List Styles --- */
+        .project-list-view { padding-bottom: 80px; }
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 16px 24px; background-color: white; border-bottom: 1px solid #e9ecef;
+        }
+        .header-title { font-size: 24px; font-weight: bold; margin: 0; }
+        .header-menu { font-size: 24px; font-weight: bold; cursor: pointer; }
+        .project-list-main { padding: 24px; display: flex; flex-direction: column; align-items: center; }
+        .main-actions { display: flex; gap: 12px; margin-bottom: 32px; }
+        .action-button {
+            display: flex; align-items: center; gap: 8px; padding: 12px 24px; border-radius: 50px;
+            border: 1px solid #ced4da; background-color: white; font-size: 16px; font-weight: 500;
+            cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .project-grid { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+        .project-card {
+            background-color: #ffffff; border-radius: 12px; padding: 16px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.07); position: relative; cursor: pointer;
+        }
+        .project-icon { width: 40px; height: 32px; border-radius: 8px; background-color: #0d6efd; margin-bottom: 16px; }
+        .project-name { font-size: 1em; font-weight: 600; margin: 0 0 4px 0; color: #343a40; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .project-date { font-size: 0.8em; color: #6c757d; }
+        .delete-btn {
+            position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; background-color: #f1f3f5;
+            border-radius: 50%; border: none; cursor: pointer; font-weight: bold; color: #868e96;
+            display: flex; align-items: center; justify-content: center; z-index: 2;
+        }
+
+        /* --- Editor View Styles --- */
+        .editor-view { display: flex; flex-direction: column; height: 100vh; box-sizing: border-box; }
+        .editor-subheader {
+            display: flex; justify-content: space-between; align-items: center; padding: 10px 16px;
+            background-color: #fff; border-bottom: 1px solid #e9ecef; flex-shrink: 0;
+        }
+        .editor-header-left, .editor-header-right { display: flex; align-items: center; gap: 16px; }
+        .editor-title-block { display: flex; flex-direction: column; }
+        .editor-title { font-size: 18px; font-weight: 600; margin: 0; }
+        .editor-cursor-pos { font-size: 12px; color: #6c757d; }
+        .icon-btn { background: none; border: none; cursor: pointer; font-size: 24px; padding: 0; }
+        .editor-file-tab { background-color: #f1f3f5; padding: 8px 12px; border-radius: 8px; font-size: 14px; border-bottom: 1px solid #dee2e6; margin: 10px 16px 0; }
+        .code-editor-wrapper { flex-grow: 1; display: flex; padding-bottom: 50px; /* Space for the fixed footer */ }
+        #codeEditor {
+            flex-grow: 1; border: none; outline: none; resize: none; padding: 10px;
+            font-family: 'Courier New', Courier, monospace; font-size: 14px; line-height: 1.5;
+            background-color: #fff; color: #212529;
+        }
+        .editor-footer {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            display: flex; justify-content: space-between; align-items: center;
+            background-color: #f1f3f5; padding: 8px 16px; overflow-x: auto;
+            border-top: 1px solid #dee2e6; z-index: 100;
+        }
+        .editor-footer span, .editor-footer button { padding: 0 8px; font-size: 16px; color: #495057; cursor: pointer; background: none; border: none; font-family: inherit; }
+
+        /* --- Preview View Styles --- */
+        .preview-view { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 2000; background: #fff; }
+        #previewFrame { width: 100%; height: 100%; border: none; }
+        .preview-header { position: absolute; top: 0; left: 0; right: 0; padding: 10px; background: rgba(0,0,0,0.1); text-align: right; }
+        #closePreviewBtn { padding: 8px 16px; background: #333; color: white; border: none; border-radius: 5px; cursor: pointer; }
+
+        /* --- General & Modal Styles --- */
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-around; background-color: #ffffff; border-top: 1px solid #e9ecef; padding: 8px 0; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+        .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #6c757d; font-size: 12px; cursor: pointer; }
+        .nav-item.active { color: #0d6efd; }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.5); display: none; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background-color: white; padding: 24px; border-radius: 12px; width: 80%; max-width: 400px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .modal-content h2 { margin-top: 0; }
+        .modal-content input, .modal-content textarea { width: 100%; padding: 10px; margin-bottom: 16px; border: 1px solid #ced4da; border-radius: 8px; box-sizing: border-box; font-family: inherit; }
+        .modal-content textarea { min-height: 100px; resize: vertical; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 12px; }
+        .modal-actions button { padding: 10px 20px; border-radius: 8px; border: none; font-weight: 500; cursor: pointer; }
+        .modal-actions .btn-primary { background-color: #0d6efd; color: white; }
+        .modal-actions .btn-secondary { background-color: #e9ecef; color: #495057; }
+    </style>
+</head>
+<body>
+
+    <!-- View 1: Project List -->
+    <div id="projectListView" class="view project-list-view">
+        <header class="header">
+            <h1 class="header-title">HopWeb Projects</h1>
+            <div class="header-menu">&#x22EE;</div>
+        </header>
+        <main class="project-list-main">
+            <div class="main-actions">
+                <button class="action-button" id="createProjectBtn"><span>+</span><span>Create Project</span></button>
+                <button class="action-button" id="promptToHtmlBtnHome"><span>&#x2728;</span><span>Prompt to HTML</span></button>
+            </div>
+            <section id="projectGrid" class="project-grid"></section>
+        </main>
+        <nav class="bottom-nav">
+            <div class="nav-item active">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8h5z"/></svg>
+                <span>Home</span>
+            </div>
+            <div class="nav-item">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18v-5.5l4.5 4.5 2.1-2.1-4.5-4.5L19.6 5H14V3h8v8l-2.1-2.1-4.5 4.5L12 18zM3 3h8v2H5v14h14v-6h2v8H3V3z"/></svg>
+                <span>ideaSky</span>
+            </div>
+        </nav>
+    </div>
+
+    <!-- View 2: Code Editor -->
+    <div id="editorView" class="view hidden editor-view">
+        <header class="header"><h1 class="header-title">HopWeb Projects</h1><div class="header-menu">&#x22EE;</div></header>
+        <div class="editor-subheader">
+            <div class="editor-header-left">
+                <button id="backToProjectsBtn" class="icon-btn">&#x2190;</button>
+                <div class="editor-title-block">
+                    <h2 class="editor-title" id="editorProjectName">Project</h2><span class="editor-cursor-pos">1:1</span>
+                </div>
+            </div>
+            <div class="editor-header-right">
+                <button class="icon-btn">&#x21A9;</button><button class="icon-btn">&#x21AA;</button>
+                <button id="saveCodeBtn" class="icon-btn">&#x1F4BE;</button><button class="icon-btn">&#x22EE;</button>
+            </div>
+        </div>
+        <div class="editor-file-tab">index.html*</div>
+        <div class="code-editor-wrapper"><textarea id="codeEditor" spellcheck="false"></textarea></div>
+        <div class="editor-footer">
+            <div>
+                <button id="promptToHtmlBtnEditor">&#x2728; AI</button>
+                <span>&lt;</span><span>&gt;</span><span>{ }</span><span>[ ]</span><span>( )</span><span>;</span>
+            </div>
+            <span id="previewBtn" style="color: #0d6efd;">&#x25B6;</span>
+        </div>
+    </div>
+
+    <!-- View 3: Live Preview -->
+    <div id="previewView" class="view hidden preview-view">
+        <div class="preview-header"><button id="closePreviewBtn">Close Preview</button></div>
+        <iframe id="previewFrame"></iframe>
+    </div>
+
+    <!-- Modal for Creating a New Project -->
+    <div id="projectModal" class="modal-overlay">
+        <div class="modal-content">
+            <h2>Create New Project</h2>
+            <form id="newProjectForm">
+                <input type="text" id="projectNameInput" placeholder="Enter project name" required>
+                <div class="modal-actions">
+                    <button type="button" id="cancelProjectBtn" class="btn-secondary">Cancel</button>
+                    <button type="submit" class="btn-primary">Create</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal for Prompt to HTML -->
+    <div id="promptModal" class="modal-overlay">
+        <div class="modal-content">
+            <h2>Generate HTML from Prompt</h2>
+            <form id="promptForm">
+                <textarea id="promptInput" placeholder="e.g., a blue button that says 'Click Me'" required></textarea>
+                <div class="modal-actions">
+                    <button type="button" id="cancelPromptBtn" class="btn-secondary">Cancel</button>
+                    <button type="submit" class="btn-primary">Generate</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+      import { getDatabase, ref, push, onValue, remove, update, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+      const firebaseConfig = {
+        apiKey: "AIzaSyAKBogR6O3VkHxxTq9mAPkfNbZPVM5d4f0",
+        authDomain: "united-store-750c3.firebaseapp.com",
+        databaseURL: "https://united-store-750c3-default-rtdb.firebaseio.com",
+        projectId: "united-store-750c3",
+        storageBucket: "united-store-750c3.appspot.com",
+        messagingSenderId: "218629855404",
+        appId: "1:218629855404:web:619cbf2d1f38a8fa606709"
+      };
+
+      const app = initializeApp(firebaseConfig);
+      const database = getDatabase(app);
+      const projectsRef = ref(database, 'projects');
+
+      // --- DOM Elements ---
+      const projectListView = document.getElementById('projectListView'), editorView = document.getElementById('editorView'), previewView = document.getElementById('previewView');
+      const projectGrid = document.getElementById('projectGrid'), createProjectBtn = document.getElementById('createProjectBtn');
+      const projectModal = document.getElementById('projectModal'), cancelProjectBtn = document.getElementById('cancelProjectBtn'), newProjectForm = document.getElementById('newProjectForm'), projectNameInput = document.getElementById('projectNameInput');
+      const backToProjectsBtn = document.getElementById('backToProjectsBtn'), codeEditor = document.getElementById('codeEditor'), editorProjectName = document.getElementById('editorProjectName'), saveCodeBtn = document.getElementById('saveCodeBtn');
+      const previewBtn = document.getElementById('previewBtn'), closePreviewBtn = document.getElementById('closePreviewBtn'), previewFrame = document.getElementById('previewFrame');
+      const promptToHtmlBtnHome = document.getElementById('promptToHtmlBtnHome'), promptToHtmlBtnEditor = document.getElementById('promptToHtmlBtnEditor');
+      const promptModal = document.getElementById('promptModal'), promptForm = document.getElementById('promptForm'), promptInput = document.getElementById('promptInput'), cancelPromptBtn = document.getElementById('cancelPromptBtn');
+
+      let currentProjectId = null;
+
+      // --- View Switching ---
+      const showView = (viewToShow) => {
+          [projectListView, editorView, previewView].forEach(view => view.classList.add('hidden'));
+          viewToShow.classList.remove('hidden');
+      };
+      
+      function openEditor(projectId, projectName) {
+          showView(editorView);
+          editorProjectName.textContent = projectName;
+          currentProjectId = projectId;
+          const projectContentRef = ref(database, `projects/${projectId}/content`);
+          get(projectContentRef).then((snapshot) => {
+              codeEditor.value = snapshot.exists() ? snapshot.val() : `<!DOCTYPE html>\n<html>\n  <title>${projectName}</title>\n</html>`;
+          });
+      }
+
+      backToProjectsBtn.addEventListener('click', () => showView(projectListView));
+      previewBtn.addEventListener('click', () => {
+          previewFrame.srcdoc = codeEditor.value;
+          showView(previewView);
+      });
+      closePreviewBtn.addEventListener('click', () => showView(editorView));
+
+      // --- Modal Logic ---
+      createProjectBtn.addEventListener('click', () => projectModal.style.display = 'flex');
+      cancelProjectBtn.addEventListener('click', () => projectModal.style.display = 'none');
+      newProjectForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (projectNameInput.value.trim()) {
+              push(projectsRef, { name: projectNameInput.value.trim(), createdAt: new Date().toISOString(), content: '' });
+              projectNameInput.value = '';
+              projectModal.style.display = 'none';
+          }
+      });
+
+      // --- Prompt to HTML Modal Logic ---
+      const openPromptModal = () => {
+          if (!currentProjectId && projectListView.classList.contains('hidden')) {
+              alert("Please open a project before using the AI generator.");
+              return;
+          }
+          promptModal.style.display = 'flex';
+      };
+      promptToHtmlBtnHome.addEventListener('click', openPromptModal);
+      promptToHtmlBtnEditor.addEventListener('click', openPromptModal);
+      cancelPromptBtn.addEventListener('click', () => promptModal.style.display = 'none');
+      
+      promptForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const promptText = promptInput.value.trim();
+          if (!promptText) return;
+
+          // In a real app, you would make an API call to a generative AI model here.
+          // This is a simplified simulation for demonstration.
+          const generatedHtml = simulateAiGeneration(promptText);
+
+          if (!currentProjectId) {
+              alert("Please create or open a project to add the generated code.");
+          } else {
+              const { selectionStart, selectionEnd, value } = codeEditor;
+              codeEditor.value = value.slice(0, selectionStart) + generatedHtml + value.slice(selectionEnd);
+          }
+          
+          promptInput.value = '';
+          promptModal.style.display = 'none';
+      });
+
+      function simulateAiGeneration(prompt) {
+          prompt = prompt.toLowerCase();
+          let style = '';
+          let text = 'Default';
+
+          const textMatch = prompt.match(/'([^']+)'|"([^"]+)"/);
+          if (textMatch) text = textMatch[1] || textMatch[2];
+
+          if (prompt.includes('button')) {
+              if (prompt.includes('red')) style += 'background-color: #dc3545; color: white;';
+              if (prompt.includes('blue')) style += 'background-color: #0d6efd; color: white;';
+              if (prompt.includes('green')) style += 'background-color: #198754; color: white;';
+              if (prompt.includes('rounded')) style += 'border-radius: 8px;';
+              return `<button style="padding: 10px 20px; border: none; ${style}">${text}</button>`;
+          }
+          if (prompt.includes('heading') || prompt.includes('title')) {
+              return `<h1>${text}</h1>`;
+          }
+          return `<!-- AI could not generate code for: "${prompt}" -->`;
+      }
+
+      // --- Firebase Real-time Display ---
+      onValue(projectsRef, (snapshot) => {
+          projectGrid.innerHTML = '';
+          if (snapshot.exists()) {
+              Object.entries(snapshot.val()).forEach(([key, project]) => {
+                  projectGrid.appendChild(createProjectCard(key, project));
+              });
+          }
+      });
+
+      function createProjectCard(id, project) {
+          const card = document.createElement('div');
+          card.className = 'project-card';
+          const date = new Date(project.createdAt);
+          const formattedDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+          
+          card.innerHTML = `<button class="delete-btn">&times;</button><div class="project-icon"></div><h2 class="project-name">${project.name}</h2><p class="project-date">${formattedDate}</p>`;
+          
+          card.addEventListener('click', (e) => {
+              if (e.target.classList.contains('delete-btn')) {
+                  e.stopPropagation();
+                  if(confirm('Are you sure you want to delete this project?')) remove(ref(database, 'projects/' + id));
+              } else {
+                  openEditor(id, project.name);
+              }
+          });
+          return card;
+      }
+
+      // --- Save Code Logic ---
+      saveCodeBtn.addEventListener('click', () => {
+          if (currentProjectId) {
+              update(ref(database, 'projects/' + currentProjectId), { content: codeEditor.value })
+                  .then(() => alert('Project saved!'))
+                  .catch(() => alert('Error saving project.'));
+          }
+      });
+
+    </script>
+</body>
+</html>
